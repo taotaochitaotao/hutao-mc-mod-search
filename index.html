@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>小虫 · MC 模组搜索器</title>
+<style>
+  :root {
+    --bg: #11140f;
+    --panel: #191d16;
+    --panel-2: #20261c;
+    --line: #303a2b;
+    --text: #eef2e6;
+    --muted: #a8b49b;
+    --accent: #9bd36a;
+    --accent-ink: #102006;
+    --warm: #f0c36a;
+    --danger: #ff9b85;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--text);
+    background: radial-gradient(1100px 520px at 50% -160px, #27341d 0%, transparent 70%), var(--bg);
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    line-height: 1.65;
+    min-height: 100vh;
+  }
+  a { color: inherit; }
+  main { width: min(1080px, calc(100% - 36px)); margin: 0 auto; padding: 46px 0 56px; }
+  .hero { margin-bottom: 8px; }
+  .kicker, .eyebrow { color: var(--accent); font-size: 13px; font-weight: 700; letter-spacing: .16em; }
+  h1 { margin: 8px 0 10px; font-size: clamp(32px, 4.6vw, 48px); line-height: 1.2; letter-spacing: -.02em; }
+  h2 { margin: 4px 0 8px; font-size: clamp(23px, 2.8vw, 31px); line-height: 1.28; }
+  p { margin: 0; }
+  .sub { color: var(--muted); font-size: 15px; max-width: 800px; }
+  .sub b { color: var(--text); font-weight: 600; }
+  code {
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: .93em;
+    color: #d8e8c7;
+    background: #222b1c;
+    border: 1px solid #35432b;
+    border-radius: 6px;
+    padding: 1px 6px;
+    overflow-wrap: anywhere;
+  }
+  .section { margin-top: 24px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.16);
+    padding: 24px;
+  }
+  .section-head { display: flex; gap: 14px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+  .section-head .eyebrow { margin-bottom: 2px; }
+  .lead { color: #c8d1bd; font-size: 14.5px; margin-top: 8px; max-width: 900px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+    font-size: 12.5px; font-weight: 700; color: #cfe3bd; background: #24311b;
+    border: 1px solid #3b5030; border-radius: 999px; padding: 4px 11px;
+  }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #7c8a70; }
+  .pill.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+  .pill.on::before { background: #17320a; }
+  button {
+    font: inherit; cursor: pointer; color: var(--text); background: var(--panel-2);
+    border: 1px solid #3b4932; border-radius: 10px; padding: 9px 14px;
+    font-size: 14px; font-weight: 600; transition: background .15s, border-color .15s, transform .15s;
+  }
+  button:hover { background: #2c3723; border-color: #5f7d48; }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .55; cursor: wait; }
+  button:focus-visible, a:focus-visible, .drop:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .primary:hover { background: #b2e483; border-color: #b2e483; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 14px; }
+  .copy-msg { color: var(--accent); font-size: 12.5px; min-height: 1em; }
+  .field-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 18px; }
+  .field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 600; }
+  input[type="text"], input[type="search"], select {
+    width: 100%; min-width: 0; padding: 12px 14px; color: var(--text); background: #0e120c;
+    border: 1px solid #3b4932; border-radius: 12px; outline: none; font: inherit; font-size: 16px;
+  }
+  select { cursor: pointer; }
+  input::placeholder { color: #75826b; }
+  .search-label { display: block; font-size: 13px; color: var(--muted); margin: 16px 0 8px; font-weight: 600; }
+  #q { font-size: 17px; }
+  .site-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .site-links a { display: block; padding: 13px 15px; border: 1px solid #303a2b; border-radius: 12px; background: #161b13; text-decoration: none; font-size: 13px; color: #cfe3bd; }
+  .site-links a b { display: block; color: var(--text); font-size: 15px; margin-bottom: 3px; }
+  .site-links a:hover { border-color: #5f7d48; background: #1c2517; }
+  .site-links a span { color: var(--muted); display: block; line-height: 1.55; }
+  .footnote { margin-top: 11px; color: var(--muted); font-size: 12.5px; }
+  .actions .footnote { margin: 0; }
+  .drop {
+    margin-top: 16px; min-height: 166px; border: 1.5px dashed #526544; border-radius: 16px;
+    background: #131810; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; gap: 5px; padding: 22px; transition: background .15s, border-color .15s, transform .15s;
+  }
+  .drop.ready { border-color: #6e9650; background: #151d10; }
+  .drop.dragover { background: #26351c; border-color: var(--accent); transform: scale(1.006); }
+  .drop-icon { font-size: 28px; line-height: 1; color: var(--accent); margin-bottom: 3px; }
+  .drop strong { font-size: 19px; }
+  .drop small { color: var(--muted); font-size: 13px; max-width: 740px; }
+  .status { margin-top: 12px; min-height: 1.6em; font-size: 13.5px; color: var(--muted); white-space: pre-line; }
+  .status.ok { color: var(--accent); }
+  .status.err { color: var(--danger); }
+  .details { margin-top: 10px; border-top: 1px dashed #34402e; padding-top: 10px; }
+  summary { cursor: pointer; color: #c8d1bd; font-size: 13.5px; }
+  .filelist { list-style: none; margin: 10px 0 0; padding: 0; max-height: 246px; overflow: auto; border: 1px solid #2c3826; border-radius: 10px; background: #131810; }
+  .filelist li { display: flex; justify-content: space-between; gap: 18px; padding: 7px 11px; border-bottom: 1px solid #24301e; font-size: 13px; }
+  .filelist li:last-child { border-bottom: 0; }
+  .filelist .fname { overflow-wrap: anywhere; }
+  .filelist .fsize { white-space: nowrap; color: var(--muted); }
+  .note { margin-top: 14px; padding: 13px 16px; background: #151910; border: 1px solid #2d3828; border-radius: 12px; color: #c8d1bd; font-size: 13px; }
+  .note b { color: var(--warm); }
+  .foot { margin-top: 20px; padding-top: 14px; border-top: 1px dashed #34402e; color: var(--muted); font-size: 12.5px; }
+  @media (max-width: 780px) {
+    main { padding-top: 28px; }
+    .site-links, .field-grid { grid-template-columns: 1fr; }
+    .panel { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="kicker">小虫 · MINECRAFT 模组工具</div>
+    <h1>MC 模组搜索器</h1>
+    <p class="sub">一个独立单文件网页：先选 <b>Minecraft 版本</b> 和 <b>加载器</b>，再带着筛选条件去 Modrinth、CurseForge、MC百科 搜模组。也可以把下载好的 <code>.jar</code> 拖进本机的 <code>mods</code> 文件夹——搜索、写入都在你的浏览器里完成。</p>
+  </header>
+
+  <section class="panel section" id="search" aria-labelledby="searchTitle">
+    <div class="section-head">
+      <div><div class="eyebrow">01 / 搜索</div><h2 id="searchTitle">三个站，搜同一个词</h2></div>
+      <span class="pill">链接直达 · 不上传</span>
+    </div>
+    <p class="lead">输入模组名或关键词。搜索会在新标签页打开社区网站，并带上当前选择的版本和加载器筛选。</p>
+    <div class="field-grid">
+      <label class="field" for="mcver">Minecraft 版本
+        <input id="mcver" type="text" value="1.21.1" placeholder="比如 1.21.1" maxlength="32" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="field" for="loader">加载器
+        <select id="loader">
+          <option value="neoforge">NeoForge</option>
+          <option value="fabric">Fabric</option>
+          <option value="forge">Forge</option>
+          <option value="quilt">Quilt</option>
+        </select>
+      </label>
+    </div>
+    <label class="search-label" for="q">想找什么模组？</label>
+    <input id="q" type="search" placeholder="比如 Sodium、小地图、JEI…" autocomplete="off" spellcheck="false">
+    <div class="actions">
+      <button type="button" class="primary" data-site="modrinth">Modrinth 搜</button>
+      <button type="button" data-site="curseforge">CurseForge 搜</button>
+      <button type="button" data-site="mcmod">MC百科 搜</button>
+      <span class="footnote">回车 = 搜 Modrinth</span>
+    </div>
+    <div class="site-links" aria-label="三站主页（带筛选）">
+      <a data-site-link="modrinth" target="_blank" rel="noopener"><b>Modrinth ↗</b><span>版本筛选最干净；下载前再看一次 Loader 和 Game version。</span></a>
+      <a data-site-link="curseforge" target="_blank" rel="noopener"><b>CurseForge ↗</b><span>大而全；有些近作只在这里。</span></a>
+      <a data-site-link="mcmod" target="_blank" rel="noopener"><b>MC百科 ↗</b><span>中文资料、教程和兼容性；有授权才站内直下，否则指回原发布页。</span></a>
+    </div>
+    <p class="footnote">三个站都是社区，不是 Mojang 官方。实际是否兼容，以具体文件页和必需依赖为准。MC百科没有核实到 Quilt 专用筛选参数，选 Quilt 时只筛版本。</p>
+  </section>
+
+  <section class="panel section" id="install" aria-labelledby="installTitle">
+    <div class="section-head">
+      <div><div class="eyebrow">02 / 装入模组</div><h2 id="installTitle">把 .jar 拖进本机的 mods</h2></div>
+      <span class="pill" id="connPill">未连接</span>
+    </div>
+    <p class="lead">先关掉游戏。在启动器里找到这个版本隔离的 <code>mods</code> 文件夹，点下面的按钮选中它；再把下载好的 <code>.jar</code> 拖进大框，文件就写进那个文件夹。同名文件会先问你。</p>
+    <div class="actions">
+      <button type="button" class="primary" id="connectBtn">连接 mods 文件夹</button>
+      <button type="button" id="refreshBtn" disabled>刷新已装列表</button>
+      <span class="copy-msg" id="pickedName" aria-live="polite"></span>
+    </div>
+    <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="把模组 jar 拖到这里；未连接时按回车选择文件夹">
+      <div class="drop-icon" aria-hidden="true">⇣</div>
+      <strong id="dropTitle">先把 mods 连上</strong>
+      <small id="dropHint">点上面的「连接 mods 文件夹」。选完后，把 .jar 拖到这个框里。</small>
+    </div>
+    <p class="status" id="connStatus" aria-live="polite">还没有连接。页面只会写进你亲手选中的、名为 mods 的文件夹。</p>
+    <p class="footnote">只读自己刚选中的那个文件夹，不上传。需要 Chrome / Edge 等支持文件系统访问的桌面浏览器；Firefox / Safari 只能搜索。</p>
+    <details class="details" id="modsDetails">
+      <summary id="modsSummary">点连接后，这里会列出 mods 里现在有什么</summary>
+      <ul class="filelist" id="modsList" aria-label="已安装文件"></ul>
+    </details>
+    <p class="footnote">只接受 <code>.jar</code>（比如模组本体），不会运行它们。资源包、光影包不是模组的 .jar，别往这里拖。装完重启游戏才生效；覆盖前请确认同名文件是不是你要的那个版本。</p>
+    <div class="note"><b>它不会替你判断安全：</b>页面不解析 .jar、不查毒、不检查必需依赖，也不验证它是否真的适配当前版本。请只装你信得过的来源，并先用存档副本试。</div>
+  </section>
+
+  <p class="foot">小虫 · MC 模组搜索器 · 独立单文件 · 搜索与文件写入都在本机 · MIT</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var qInput = $('q');
+  var versionInput = $('mcver');
+  var loaderSelect = $('loader');
+  var CF_LOADERS = { forge: '1', fabric: '4', quilt: '5', neoforge: '6' };
+  var MCMOD_LOADERS = { forge: '1', fabric: '2', neoforge: '13' };
+
+  function settings() {
+    return {
+      version: versionInput.value.trim() || '1.21.1',
+      loader: loaderSelect.value
+    };
+  }
+
+  function searchUrl(site, rawQuery) {
+    var s = settings();
+    var q = String(rawQuery || '').trim();
+    if (site === 'modrinth') {
+      return 'https://modrinth.com/mods?q=' + encodeURIComponent(q) +
+        '&g=' + encodeURIComponent(s.version) + '&l=' + encodeURIComponent(s.loader);
+    }
+    if (site === 'curseforge') {
+      return 'https://www.curseforge.com/minecraft/search?page=1&pageSize=20&sortBy=relevancy&class=mc-mods' +
+        '&version=' + encodeURIComponent(s.version) +
+        '&gameVersionTypeId=' + CF_LOADERS[s.loader] +
+        '&search=' + encodeURIComponent(q);
+    }
+    if (site === 'mcmod') {
+      var url = 'https://www.mcmod.cn/modlist.html?key=' + encodeURIComponent(q) +
+        '&mcver=' + encodeURIComponent(s.version);
+      if (MCMOD_LOADERS[s.loader]) url += '&api=' + MCMOD_LOADERS[s.loader];
+      return url;
+    }
+    return '';
+  }
+
+  function syncSiteLinks() {
+    document.querySelectorAll('[data-site-link]').forEach(function (a) {
+      a.href = searchUrl(a.getAttribute('data-site-link'), '');
+    });
+  }
+
+  function go(site, rawQuery) {
+    var url = searchUrl(site, rawQuery);
+    if (url) window.open(url, '_blank', 'noopener');
+  }
+
+  document.querySelectorAll('button[data-site]').forEach(function (b) {
+    b.addEventListener('click', function () { go(b.getAttribute('data-site'), qInput.value); });
+  });
+  qInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); go('modrinth', qInput.value); }
+  });
+  versionInput.addEventListener('input', syncSiteLinks);
+  loaderSelect.addEventListener('change', syncSiteLinks);
+  syncSiteLinks();
+
+  // ---------- 本机 mods 文件夹 ----------
+  var dirHandle = null;
+  var busy = false;
+
+  function explainError(e) {
+    if (!e) return '未知错误';
+    if (e.name === 'NotAllowedError') return '没有写入权限，请重新选择并允许编辑';
+    if (e.name === 'NotFoundError') return '文件夹或文件不见了';
+    if (e.name === 'NoModificationAllowedError') return '文件被占用，可能游戏还在跑';
+    if (e.name === 'QuotaExceededError') return '磁盘空间不够';
+    return (e.name ? e.name + '：' : '') + (e.message || '未知错误');
+  }
+  function setStatus(text, kind) {
+    var el = $('connStatus');
+    el.textContent = text;
+    el.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function setPill(text, cls) {
+    var el = $('connPill');
+    el.textContent = text;
+    el.className = 'pill' + (cls ? ' ' + cls : '');
+  }
+  function humanSize(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1024 / 1024).toFixed(1) + ' MB';
+  }
+  function isJarName(name) { return name.toLowerCase().endsWith('.jar'); }
+
+  async function refreshList() {
+    if (!dirHandle) return;
+    var files = [];
+    for await (var entry of dirHandle.entries()) {
+      var name = entry[0], handle = entry[1];
+      if (handle.kind !== 'file') continue;
+      try {
+        var file = await handle.getFile();
+        files.push({ name: name, size: file.size });
+      } catch (e) {
+        files.push({ name: name, size: null });
+      }
+    }
+    files.sort(function (a, b) { return a.name.localeCompare(b.name, 'zh-CN'); });
+    var jarCount = files.filter(function (f) { return isJarName(f.name); }).length;
+    var list = $('modsList');
+    list.textContent = '';
+    if (!files.length) {
+      var empty = document.createElement('li');
+      empty.textContent = '（这个文件夹目前是空的）';
+      list.appendChild(empty);
+    } else {
+      files.forEach(function (f) {
+        var li = document.createElement('li');
+        var name = document.createElement('span');
+        name.className = 'fname';
+        name.textContent = f.name;
+        var size = document.createElement('span');
+        size.className = 'fsize';
+        size.textContent = f.size === null ? '读不到大小' : humanSize(f.size);
+        li.appendChild(name); li.appendChild(size);
+        list.appendChild(li);
+      });
+    }
+    $('modsDetails').open = true;
+    $('modsSummary').textContent = 'mods 里现在有 ' + files.length + ' 个文件，其中 ' + jarCount + ' 个 .jar 模组';
+    $('refreshBtn').disabled = false;
+    $('pickedName').textContent = '已选：' + dirHandle.name;
+  }
+
+  async function connectMods() {
+    if (typeof window.showDirectoryPicker !== 'function') {
+      setStatus('这个浏览器不支持文件夹写入。请用桌面版 Chrome 或 Edge 打开本页。', 'err');
+      return;
+    }
+    try {
+      var handle = await window.showDirectoryPicker({ id: 'hutao-mc-mod-search-mods', mode: 'readwrite' });
+      if (handle.name.toLowerCase() !== 'mods') {
+        setStatus('你选的是「' + handle.name + '」，不是 mods。没有换文件夹、没有写任何东西。请重新点按钮，选择对应版本的 mods 文件夹。', 'err');
+        return;
+      }
+      var permission = await handle.queryPermission({ mode: 'readwrite' });
+      if (permission !== 'granted') {
+        permission = await handle.requestPermission({ mode: 'readwrite' });
+      }
+      if (permission !== 'granted') {
+        setStatus('没有拿到这个 mods 的写入权限；没有换文件夹、没有写东西。', 'err');
+        return;
+      }
+      dirHandle = handle;
+      await refreshList();
+      $('dropZone').classList.add('ready');
+      $('dropTitle').textContent = '把 .jar 拖到这里';
+      $('dropHint').textContent = '已连接 mods。可以一次拖一个或好几个；只认 .jar，同名会先问你。';
+      $('connectBtn').textContent = '换一个 mods 文件夹';
+      setPill('已连接', 'on');
+      setStatus('已连接 mods。把要加的 .jar 拖进上面的框；写完会在这里报结果。', 'ok');
+    } catch (e) {
+      if (e && e.name === 'AbortError') setStatus('没有选新的文件夹；没有写任何东西。');
+      else setStatus('连接失败：' + explainError(e), 'err');
+    }
+  }
+
+  async function handleDroppedFiles(fileList) {
+    if (!dirHandle) {
+      setStatus('还没有连接 mods。先点「连接 mods 文件夹」选好目录，再拖 .jar；现在没有写任何东西。', 'err');
+      return;
+    }
+    if (busy) { setStatus('上一批还在写，等它报完结果再拖。', 'err'); return; }
+    var all = Array.from(fileList || []);
+    var jars = all.filter(function (f) { return isJarName(f.name); });
+    var skipped = all.filter(function (f) { return !isJarName(f.name); }).map(function (f) { return f.name; });
+    if (!jars.length) {
+      setStatus('拖进来的不是 .jar，什么都没写。资源包/光影包不要放 mods。', 'err');
+      return;
+    }
+    busy = true;
+    $('connectBtn').disabled = true;
+    var added = 0, replaced = 0, failed = [], canceled = 0;
+    try {
+      for (var i = 0; i < jars.length; i++) {
+        var file = jars[i];
+        try {
+          var exists = false;
+          try { await dirHandle.getFileHandle(file.name); exists = true; } catch (e) { if (e.name !== 'NotFoundError') throw e; }
+          if (exists) {
+            var sure = window.confirm('mods 里已经有同名文件：\n' + file.name + '\n\n覆盖它吗？旧文件会被换掉。');
+            if (!sure) { canceled++; continue; }
+          }
+          var fh = await dirHandle.getFileHandle(file.name, { create: true });
+          var writable = await fh.createWritable();
+          var closed = false;
+          try {
+            await writable.write(file);
+            await writable.close();
+            closed = true;
+          } finally {
+            if (!closed) { try { await writable.abort(); } catch (e) {} }
+          }
+          var onDisk = await fh.getFile();
+          if (onDisk.size !== file.size) throw new Error('写完后大小不一致（应为 ' + file.size + '，实际 ' + onDisk.size + '）');
+          if (exists) replaced++; else added++;
+        } catch (e) {
+          failed.push(file.name + '（' + explainError(e) + '）');
+        }
+      }
+      await refreshList();
+    } catch (e) {
+      failed.push('刷新列表失败（' + explainError(e) + '）');
+    } finally {
+      busy = false;
+      $('connectBtn').disabled = false;
+    }
+    var parts = [];
+    if (added) parts.push('新放入 ' + added + ' 个');
+    if (replaced) parts.push('覆盖 ' + replaced + ' 个');
+    if (canceled) parts.push('取消覆盖 ' + canceled + ' 个');
+    if (skipped.length) parts.push('跳过非 .jar：' + skipped.join('、'));
+    if (failed.length) parts.push('失败：' + failed.join('；'));
+    if (!parts.length) parts.push('没有新增文件');
+    setStatus('这一批处理完：' + parts.join('；') + '。重开游戏才生效。', failed.length ? 'err' : 'ok');
+  }
+
+  $('connectBtn').addEventListener('click', connectMods);
+  $('refreshBtn').addEventListener('click', async function () {
+    try { await refreshList(); setStatus('已刷新 mods 文件列表。', 'ok'); }
+    catch (e) { setStatus('刷新失败：' + explainError(e), 'err'); }
+  });
+  $('dropZone').addEventListener('click', function () { if (!dirHandle) connectMods(); });
+  $('dropZone').addEventListener('keydown', function (e) {
+    if (!dirHandle && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); connectMods(); }
+  });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    $('dropZone').addEventListener(ev, function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = dirHandle ? 'copy' : 'none';
+      $('dropZone').classList.add('dragover');
+    });
+  });
+  $('dropZone').addEventListener('dragleave', function (e) { e.preventDefault(); $('dropZone').classList.remove('dragover'); });
+  $('dropZone').addEventListener('drop', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    $('dropZone').classList.remove('dragover');
+    if (e.dataTransfer && e.dataTransfer.files) handleDroppedFiles(e.dataTransfer.files);
+  });
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) { e.preventDefault(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "hutao-mc-mod-search",
+  "version": "1.0.0",
+  "description": "小虫 · MC 模组搜索器：单文件的 MC 模组三站搜索与本机 mods 拖放页。",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/browser.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
